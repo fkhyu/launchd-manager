@@ -40,7 +40,7 @@ struct AgentRow: View {
                 if !showsQuickActions {
                     Text(trailingText)
                         .font(.system(size: 11).monospacedDigit())
-                        .foregroundStyle(agent.status.isFailed && !isBusy ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                        .foregroundStyle(agent.status.isFailed && !isBusy ? Color.red : Color.quiet)
                         .fixedSize()
                 }
             }
@@ -118,7 +118,7 @@ struct AgentRow: View {
             if !facts.isEmpty {
                 Text(facts)
                     .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             }

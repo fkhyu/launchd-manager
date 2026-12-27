@@ -1,6 +1,11 @@
 import LaunchdCore
 import SwiftUI
 
+extension ShapeStyle where Self == Color {
+    /// Supporting text. The system's secondary style gets too faint on the translucent panel.
+    static var quiet: Color { .primary.opacity(0.65) }
+}
+
 extension Animation {
     /// Critically damped: settles without bounce, and can be interrupted.
     static let settle = Animation.smooth(duration: 0.3)

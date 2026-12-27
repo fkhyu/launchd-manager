@@ -93,7 +93,7 @@ struct AgentListView: View {
                 Text("Could not read ~/Library/LaunchAgents. \(error)").font(.caption).foregroundStyle(.red).padding(10)
             } else if store.own.isEmpty {
                 Text("Nothing here yet. Click + or drop a script here to add one.")
-                    .font(.caption).foregroundStyle(.secondary).padding(10)
+                    .font(.caption).foregroundStyle(.quiet).padding(10)
             }
             ForEach(store.own) { row($0) }
 
@@ -104,7 +104,7 @@ struct AgentListView: View {
                     .toggleStyle(.switch)
                     .controlSize(.mini)
                     .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .help("These belong to other apps, so they are read-only unless you turn this on. Resets when you quit.")
@@ -119,13 +119,13 @@ struct AgentListView: View {
         } label: {
             HStack(spacing: 5) {
                 Text("Other apps")
-                Text("\(store.thirdParty.count)").foregroundStyle(.tertiary)
+                Text("\(store.thirdParty.count)").foregroundStyle(.quiet)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 8, weight: .bold))
                     .rotationEffect(.degrees(showsOthers ? 90 : 0))
             }
             .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
             .padding(.horizontal, 10)
             .frame(height: 24)
         }
