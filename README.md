@@ -1,0 +1,65 @@
+# Launchd Manager
+
+A small native macOS app for your own launchd background services (the plists in
+`~/Library/LaunchAgents`). It lives in the menu bar and also opens as a window.
+
+- Lists agents and their state, PID, last exit code, command and schedule.
+- Starts, stops and restarts them.
+- Shows recent log output, and opens logs and plists in Finder.
+
+Swift and SwiftUI, no third-party dependencies. Needs macOS 14 and Xcode (Swift 6).
+
+## Build and run
+
+```bash
+./scripts/build-app.sh
+```
+
+```bash
+open "build/Launchd Manager.app"
+```
+
+The app has no Dock icon. If its menu bar icon is hidden, open the app again to show the window.
+The app is signed only for this Mac.
+
+## Tests
+
+```bash
+swift test
+```
+
+This also tests start, stop and restart in the real launchd, using throwaway agents that are
+removed afterwards. It does not touch your own services:
+
+```bash
+LAUNCHD_INTEGRATION=1 swift test
+```
+
+## States
+
+| State | Meaning |
+| --- | --- |
+| Running | The process is up. |
+| Waiting | The start script is still running and has not reached its `exec` yet, for example because a port is busy. |
+| Idle | Loaded and healthy, with nothing to run right now. Normal for interval jobs. |
+| Failed | The last run ended with an error code or a signal, and the job is not running now. |
+| Stopped | Not loaded in launchd. |
+| Empty plist | The file has no `Label`, so launchd cannot load it. |
+
+"Waiting" is only recognised for agents of the form `zsh -c "…; exec program"`.
+
+## Good to know
+
+- **Stop** unloads the service (`launchctl bootout`), so KeepAlive cannot bring it back. launchd
+  loads the agent again at your next login.
+- **Restart** (`launchctl kickstart -k`) uses the settings launchd already has. After editing a
+  plist, use Stop and then Start. launchd can wait about 10 seconds before it runs a job again.
+- Agents are yours if their label starts with `local.`. All others are read-only until you turn on
+  "Allow changes", which resets when the app quits.
+- The app only uses your own `gui/<uid>` domain: no sudo, no system daemons.
+- `launchctl print` is not a stable format. If a macOS update changes it, the app shows "Unknown"
+  when it cannot find a state. The parser is in `Sources/LaunchdCore/ServiceInfo.swift`.
+
+## Possible next steps
+
+Creating, editing and deleting plists.
