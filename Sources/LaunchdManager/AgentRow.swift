@@ -7,6 +7,7 @@ struct AgentRow: View {
     let isExpanded: Bool
     let toggle: () -> Void
     @State private var isHovered = false
+    @State private var asksToRemove = false
 
     private var plist: AgentPlist { agent.plist }
     private var isBusy: Bool { store.busy.contains(agent.id) }
@@ -19,6 +20,7 @@ struct AgentRow: View {
             if let error = store.errors[agent.id] { errorText(error) }
             if isExpanded { details.transition(.opacity) }
         }
+        .onChange(of: isExpanded) { asksToRemove = false }
         .background(.primary.opacity(isExpanded ? 0.06 : isHovered ? 0.04 : 0),
                     in: .rect(cornerRadius: 11, style: .continuous))
         .onHover { isHovered = $0 }
@@ -112,27 +114,52 @@ struct AgentRow: View {
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: 6) {
-                ForEach(actions) { item in
-                    Button(item.title) { perform(item) }
-                        .buttonStyle(PillStyle())
-                        .help(item.help)
-                        .accessibilityLabel("\(item.title) \(plist.displayName)")
-                }
-                Spacer(minLength: 0)
-                if !plist.logPaths.isEmpty {
-                    IconButton(title: "View Log", symbol: "text.alignleft") {
-                        LogWindows.show(LogRequest(name: plist.shortName, paths: plist.logPaths))
-                    }
-                }
-                IconButton(title: "Show Plist in Finder", symbol: "folder") {
-                    NSWorkspace.shared.activateFileViewerSelecting([plist.url])
-                }
-            }
+            if asksToRemove { removeQuestion } else { buttons }
         }
         .padding(.leading, 34)
         .padding(.trailing, 8)
         .padding(.bottom, 10)
+    }
+
+    private var buttons: some View {
+        HStack(spacing: 6) {
+            ForEach(actions) { item in
+                Button(item.title) { perform(item) }
+                    .buttonStyle(PillStyle())
+                    .help(item.help)
+                    .accessibilityLabel("\(item.title) \(plist.displayName)")
+            }
+            Spacer(minLength: 0)
+            if !plist.logPaths.isEmpty {
+                IconButton(title: "View Log", symbol: "text.alignleft") {
+                    LogWindows.show(LogRequest(name: plist.shortName, paths: plist.logPaths))
+                }
+            }
+            IconButton(title: "Show Plist in Finder", symbol: "folder") {
+                NSWorkspace.shared.activateFileViewerSelecting([plist.url])
+            }
+            if store.canRemove(agent), !isBusy {
+                IconButton(title: "Remove \(plist.displayName)", symbol: "trash", help: "Remove…") { asksToRemove = true }
+            }
+        }
+    }
+
+    private var removeQuestion: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Stop and remove \(plist.shortName)? Its plist goes to the Trash. The script and log stay.")
+                .font(.system(size: 11, weight: .medium))
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 6) {
+                Button("Remove") {
+                    asksToRemove = false
+                    Task { await store.perform(.remove, on: agent) }
+                }
+                .foregroundStyle(.red)
+                .accessibilityLabel("Confirm removing \(plist.displayName)")
+                Button("Keep") { asksToRemove = false }
+            }
+            .buttonStyle(PillStyle())
+        }
     }
 
     private var facts: String {

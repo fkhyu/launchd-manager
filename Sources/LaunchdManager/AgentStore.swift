@@ -20,7 +20,7 @@ struct Agent: Identifiable, Sendable {
     }
 }
 
-enum AgentAction { case start, stop, restart }
+enum AgentAction { case start, stop, restart, remove }
 
 @MainActor @Observable
 final class AgentStore {
@@ -64,6 +64,9 @@ final class AgentStore {
         agent.plist.label != nil && (agent.plist.isOwn || allowThirdParty)
     }
 
+    /// Other apps' agents can never be removed here, even with "Allow changes" on.
+    func canRemove(_ agent: Agent) -> Bool { agent.plist.label != nil && agent.plist.isOwn }
+
     func refresh() async {
         let startedAt = actionCount
         let result = await Task.detached { [directory, launchctl] in
@@ -81,7 +84,7 @@ final class AgentStore {
     }
 
     func perform(_ action: AgentAction, on agent: Agent) async {
-        guard canControl(agent), let label = agent.plist.label, !busy.contains(agent.id) else { return }
+        guard action == .remove ? canRemove(agent) : canControl(agent), let label = agent.plist.label, !busy.contains(agent.id) else { return }
         busy.insert(agent.id)
         errors[agent.id] = nil
         actionCount += 1
@@ -91,6 +94,7 @@ final class AgentStore {
                 case .start: try launchctl.start(label: label, plist: agent.plist.url)
                 case .stop: try await launchctl.stop(label: label)
                 case .restart: try launchctl.restart(label: label)
+                case .remove: try await launchctl.remove(label: label, plist: agent.plist.url)
                 }
                 return nil
             } catch {

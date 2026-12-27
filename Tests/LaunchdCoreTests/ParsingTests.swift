@@ -172,6 +172,21 @@ private func printOutput(_ fields: String, arguments: String = "\t\t/bin/zsh") -
         #expect(error?.message.contains("launchctl enable gui/501/local.a") == true)
     }
 
+    @Test func removeTrashesThePlistOnlyAfterStopping() async throws {
+        let plist = URL(fileURLWithPath: "/agents/local.a.plist")
+        var trashed: [URL] = []
+        let stopped = Launchctl(uid: 501) { _ in CommandResult(status: 113, output: "") }
+        try await stopped.remove(label: "local.a", plist: plist) { trashed.append($0) }
+        #expect(trashed == [plist])
+
+        trashed = []
+        let refuses = Launchctl(uid: 501) { _ in CommandResult(status: 1, output: "Not permitted") }
+        await #expect(throws: LaunchctlError.self) {
+            try await refuses.remove(label: "local.a", plist: plist) { trashed.append($0) }
+        }
+        #expect(trashed.isEmpty)
+    }
+
     @Test func errorsAreReadable() {
         let text = Launchctl.readable(
             CommandResult(status: 5, output: "Bootstrap failed: 5: Input/output error\nTry re-running the command as root for richer errors.\n"),

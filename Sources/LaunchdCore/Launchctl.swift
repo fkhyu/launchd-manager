@@ -79,6 +79,22 @@ public struct Launchctl: Sendable {
         }
     }
 
+    /// Stops the service and moves its plist to the Trash. The script it runs and its log stay.
+    /// The file is only touched once launchd has let go of the service.
+    public func remove(label: String, plist: URL, trash: (URL) throws -> Void = Launchctl.moveToTrash) async throws {
+        try await stop(label: label)
+        do {
+            try trash(plist)
+        } catch {
+            throw LaunchctlError(message: "\(label) is stopped, but its plist could not be moved to the Trash. "
+                + error.localizedDescription)
+        }
+    }
+
+    public static func moveToTrash(_ url: URL) throws {
+        try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+    }
+
     // MARK: Helpers
 
     private func target(_ label: String) -> String { "\(domain)/\(label)" }

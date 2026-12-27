@@ -40,7 +40,8 @@ Click "+", drop a file on the window, or use Open With on a script in Finder. Wo
 - Output goes to `~/Library/Logs/<name>.log`.
 - The app never replaces an existing service.
 
-To remove one, press Stop, then use "Show Plist in Finder" and move the file to the Trash.
+To remove one, open its details and click the trash icon. This stops the service and moves its plist
+to the Trash. The script and its log stay. Only `local.*` services can be removed.
 
 ## Tests
 
@@ -86,4 +87,4 @@ LAUNCHD_INTEGRATION=1 swift test
 
 ## Possible next steps
 
-Editing and removing services in the app.
+Editing services in the app.
