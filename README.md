@@ -21,6 +21,7 @@ open "build/Launchd Manager.app"
 ```
 
 Point at a service for quick actions, or click it for details, labelled buttons and its log.
+Right-click a web app to open it in your browser.
 Other apps' agents are folded away under "Other apps".
 
 Close the window with Escape, Command-W or "Close Window" in the "…" menu, and drag its background

@@ -115,6 +115,35 @@ extension AgentStatus {
     }
 }
 
+/// Reports right-clicks and Control-clicks. All other events go to the views below.
+private struct RightClickArea: NSViewRepresentable {
+    let action: @MainActor () -> Void
+
+    final class ClickView: NSView {
+        var action: (@MainActor () -> Void)?
+
+        override func hitTest(_ point: NSPoint) -> NSView? {
+            guard let event = NSApp.currentEvent else { return nil }
+            let isRightClick = event.type == .rightMouseDown
+                || (event.type == .leftMouseDown && event.modifierFlags.contains(.control))
+            return isRightClick ? super.hitTest(point) : nil
+        }
+
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        override func rightMouseDown(with event: NSEvent) { action?() }
+        override func mouseDown(with event: NSEvent) { action?() }
+    }
+
+    func makeNSView(context: Context) -> ClickView { ClickView() }
+    func updateNSView(_ view: ClickView, context: Context) { view.action = action }
+}
+
+extension View {
+    func onRightClick(_ action: @escaping @MainActor () -> Void) -> some View {
+        overlay(RightClickArea(action: action))
+    }
+}
+
 /// Gives access to the AppKit window for the few things SwiftUI has no setting for.
 private struct WindowReader: NSViewRepresentable {
     let configure: @MainActor (NSWindow) -> Void

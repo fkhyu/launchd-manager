@@ -50,12 +50,14 @@ struct AgentRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .help(([plist.displayName] + agent.ports.map { "Port \($0)" }).joined(separator: "\n"))
-        .accessibilityLabel(([plist.displayName, stateText] + agent.ports.map { "port \($0)" }).joined(separator: ", "))
+        .help(tooltip)
+        .accessibilityLabel(spokenLabel)
         .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
         .overlay(alignment: .trailing) {
             if showsQuickActions { quickActions.padding(.trailing, 6) }
         }
+        .onRightClick(openInBrowser)
+        .accessibilityAction(named: "Open in Browser", openInBrowser)
     }
 
     /// The green dot already says that a service is running, so its ports take the place of the word:
@@ -90,6 +92,30 @@ struct AgentRow: View {
                 IconButton(title: "\(item.title) \(plist.displayName)", symbol: item.symbol, help: item.help) {
                     perform(item)
                 }
+            }
+        }
+    }
+
+    private var tooltip: String {
+        var lines = [plist.displayName]
+        for port in agent.ports { lines.append("Port \(port)") }
+        if !agent.ports.isEmpty { lines.append("Right-click to open in browser") }
+        return lines.joined(separator: "\n")
+    }
+
+    private var spokenLabel: String {
+        var parts = [plist.displayName, stateText]
+        for port in agent.ports { parts.append("port \(port)") }
+        return parts.joined(separator: ", ")
+    }
+
+    private func openInBrowser() {
+        let ports = agent.ports
+        Task {
+            if let url = await WebAddress.find(ports: ports) {
+                NSWorkspace.shared.open(url)
+            } else {
+                NSSound.beep()  // not a web app, or not running
             }
         }
     }
