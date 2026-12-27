@@ -7,6 +7,7 @@ struct AgentListView: View {
     var isWindow = false
     @State private var expanded: URL?
     @State private var showsOthers = false
+    @State private var isDropTarget = false
     @State private var contentHeight: CGFloat = 200
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -31,6 +32,19 @@ struct AgentListView: View {
             .frame(height: min(contentHeight, 520))
         }
         .frame(width: Self.width)
+        .dropDestination(for: URL.self) { urls, _ in
+            guard let file = urls.first, file.isFileURL else { return false }
+            AddServiceWindow.show(file: file, store: store)
+            return true
+        } isTargeted: { isDropTarget = $0 }
+        .overlay {
+            if isDropTarget {
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .strokeBorder(.tint, lineWidth: 2)
+                    .padding(6)
+                    .allowsHitTesting(false)
+            }
+        }
         .task {
             while !Task.isCancelled {
                 await store.refresh()
@@ -61,7 +75,7 @@ struct AgentListView: View {
             if let error = store.folderError {
                 Text("Could not read ~/Library/LaunchAgents. \(error)").font(.caption).foregroundStyle(.red).padding(10)
             } else if store.own.isEmpty {
-                Text("Agents whose label starts with “local.” appear here.")
+                Text("Nothing here yet. Click + or drop a script here to add one.")
                     .font(.caption).foregroundStyle(.secondary).padding(10)
             }
             ForEach(store.own) { row($0) }
@@ -69,6 +83,10 @@ struct AgentListView: View {
             HStack {
                 if !store.thirdParty.isEmpty { others }
                 Spacer()
+                IconButton(title: "Add Service", symbol: "plus", help: "Add a script or program as a service") {
+                    AddServiceWindow.chooseFile(store: store)
+                }
+                .foregroundStyle(.secondary)
                 moreMenu.padding(.trailing, 10)
             }
             .frame(height: 28)

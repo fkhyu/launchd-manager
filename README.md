@@ -5,6 +5,7 @@ A small native macOS app for your own launchd background services (the plists in
 
 - Lists agents and their state, PID, last exit code, command and schedule.
 - Starts, stops and restarts them.
+- Adds a script or program as a new service.
 - Shows recent log output, and opens logs and plists in Finder.
 
 Swift and SwiftUI, no third-party dependencies. Needs macOS 14 and Xcode (Swift 6).
@@ -25,6 +26,21 @@ Other apps' agents are folded away under "Other apps".
 The app has no Dock icon. If its menu bar icon is hidden, open the app again to show the window.
 To start it with your Mac, turn on "Open at Login" in the "…" menu. Only the menu bar icon appears then.
 The app is signed only for this Mac.
+
+## Adding a service
+
+Click "+", drop a file on the window, or use Open With on a script in Finder. Works with `.command`,
+`.sh`, `.py` and other scripts, and with command-line programs. The app writes
+`~/Library/LaunchAgents/local.<name>.plist` and starts it.
+
+- The service runs the original file, so keep it where it is. Edits apply at the next restart.
+- **Keep running** starts it again after a crash, but not when it finishes normally.
+- There is no Terminal window, so scripts that ask for input will not work.
+- It runs in the file's own folder, with the `PATH` your shell had when you added it.
+- Output goes to `~/Library/Logs/<name>.log`.
+- The app never replaces an existing service.
+
+To remove one, press Stop, then use "Show Plist in Finder" and move the file to the Trash.
 
 ## Tests
 
@@ -70,4 +86,4 @@ LAUNCHD_INTEGRATION=1 swift test
 
 ## Possible next steps
 
-Creating, editing and deleting plists.
+Editing and removing services in the app.

@@ -95,4 +95,27 @@ struct IntegrationTests {
             #expect(waiting != nil && waiting == running)
         }
     }
+
+    /// A .command file as a user would have it: no #! line, not executable, a space in its path.
+    @Test func newServiceRunsACommandFile() async throws {
+        let id = UUID().uuidString.lowercased()
+        let folder = FileManager.default.temporaryDirectory.appending(path: "lm test \(id)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let script = folder.appending(path: "My Script.command")
+        try Data("echo \"$PATH in $PWD\"; sleep 600".utf8).write(to: script)
+
+        let service = NewService(file: script, name: "launchd-manager-test.\(id)")
+        let url = try service.create(in: folder, logs: folder, path: "/usr/bin:/bin:/custom")
+        let agent = AgentPlist(url: url, data: try Data(contentsOf: url))
+        try launchctl.start(label: service.label, plist: url)
+        _ = try await waitFor("Running", agent)
+        var log = ""
+        for _ in 0..<25 where log.isEmpty {
+            try await Task.sleep(for: .milliseconds(200))
+            log = (try? LogTail.read(agent.logPaths[0])) ?? ""
+        }
+        try await launchctl.stop(label: service.label)
+        #expect(log.contains("/custom in ") && log.contains("lm test \(id)"))
+    }
 }

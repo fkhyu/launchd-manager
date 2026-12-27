@@ -103,6 +103,30 @@ final class AgentStore {
         await refresh()
     }
 
+    /// Writes the plist and starts the service. Returns a message if that fails.
+    func add(_ service: NewService) async -> String? {
+        actionCount += 1
+        let failure: String? = await Task.detached { [directory, launchctl] in
+            do {
+                let logs = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Logs")
+                let url = try service.create(in: directory, logs: logs, path: ShellPath.current())
+                do {
+                    try launchctl.start(label: service.label, plist: url)
+                } catch {
+                    // Leave nothing half-added behind: this file was created a moment ago.
+                    try? FileManager.default.removeItem(at: url)
+                    throw error
+                }
+                return nil
+            } catch {
+                return error.localizedDescription
+            }
+        }.value
+        actionCount += 1
+        await refresh()
+        return failure
+    }
+
     func openFolder() { NSWorkspace.shared.open(directory) }
 
     func dismissError(for agent: Agent) { errors[agent.id] = nil }

@@ -28,6 +28,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return false
     }
 
+    /// Finder's Open With on a script.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        if let file = urls.first(where: \.isFileURL) { AddServiceWindow.show(file: file, store: store) }
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     private func showWindow() {
