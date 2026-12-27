@@ -36,6 +36,12 @@ struct AgentRow: View {
                     .font(.system(size: plist.isOwn ? 13 : 12, weight: plist.isOwn ? .medium : .regular))
                     .lineLimit(1)
                     .truncationMode(.middle)
+                if let portText {
+                    Text(portText)
+                        .font(.system(size: 11).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                }
                 Spacer(minLength: 8)
                 if !showsQuickActions {
                     Text(stateText)
@@ -50,12 +56,19 @@ struct AgentRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .help(plist.displayName)
-        .accessibilityLabel("\(plist.displayName), \(stateText)")
+        .help(([plist.displayName] + agent.ports.map { "Port \($0)" }).joined(separator: "\n"))
+        .accessibilityLabel(([plist.displayName, stateText] + agent.ports.map { "port \($0)" }).joined(separator: ", "))
         .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
         .overlay(alignment: .trailing) {
             if showsQuickActions { quickActions.padding(.trailing, 6) }
         }
+    }
+
+    /// ":3000", or ":3000 :3001 +2" when there are many. The tooltip lists them all.
+    private var portText: String? {
+        guard !isBusy, !agent.ports.isEmpty else { return nil }
+        let rest = agent.ports.count - 2
+        return agent.ports.prefix(2).map { ":\($0)" }.joined(separator: " ") + (rest > 0 ? " +\(rest)" : "")
     }
 
     private var actions: [ActionItem] {

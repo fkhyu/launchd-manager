@@ -33,6 +33,21 @@ public struct NewService: Sendable {
 
     public var label: String { "local.\(slug)" }
 
+    /// Where the file is, if macOS protects that place: "on the Desktop", for example. macOS silently stops most background
+    /// programs, including the shells, from reading files there, so the service would keep failing.
+    public func protectedPlace(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> String? {
+        let path = file.resolvingSymlinksInPath().path
+        let home = home.resolvingSymlinksInPath().path
+        let places = [
+            ("\(home)/Desktop/", "on the Desktop"),
+            ("\(home)/Documents/", "in Documents"),
+            ("\(home)/Downloads/", "in Downloads"),
+            ("\(home)/Library/Mobile Documents/", "in iCloud Drive"),
+            ("/Volumes/", "on an external or network drive"),
+        ]
+        return places.first { path.hasPrefix($0.0) }?.1
+    }
+
     /// How launchd should run the file.
     public func command() throws -> [String] {
         var isDirectory: ObjCBool = false

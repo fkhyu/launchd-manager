@@ -45,6 +45,7 @@ struct AddServiceView: View {
     let store: AgentStore
     let file: URL
     let close: () -> Void
+    private let protectedPlace: String?
     @State private var name: String
     @State private var when = When.keepRunning
     @State private var minutes = 15
@@ -55,6 +56,7 @@ struct AddServiceView: View {
         self.store = store
         self.file = file
         self.close = close
+        protectedPlace = NewService(file: file).protectedPlace()
         _name = State(initialValue: NewService(file: file).slug)
     }
 
@@ -111,6 +113,16 @@ struct AddServiceView: View {
                 }
                 Text(explanation).font(.system(size: 11)).foregroundStyle(.secondary)
             }
+            if let protectedPlace {
+                Label {
+                    Text("macOS usually blocks background services from reading files \(protectedPlace), so this will "
+                        + "probably fail. Move it, with any files it needs, to another folder in your home folder first.")
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                }
+                .font(.system(size: 11))
+            }
             if let error {
                 Text(error)
                     .font(.system(size: 11)).foregroundStyle(.red)
@@ -121,7 +133,7 @@ struct AddServiceView: View {
                 Spacer()
                 if isAdding { ProgressView().controlSize(.small) }
                 Button("Cancel", role: .cancel, action: close).keyboardShortcut(.cancelAction)
-                Button("Add and Start", action: add)
+                Button(protectedPlace == nil ? "Add and Start" : "Add Anyway", action: add)
                     .keyboardShortcut(.defaultAction)
                     .disabled(service.slug.isEmpty || isAdding)
             }

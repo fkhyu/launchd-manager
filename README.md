@@ -3,7 +3,7 @@
 A small native macOS app for your own launchd background services (the plists in
 `~/Library/LaunchAgents`). It lives in the menu bar and also opens as a window.
 
-- Lists agents and their state, PID, last exit code, command and schedule.
+- Lists agents and their state, the TCP ports they listen on, PID, last exit code, command and schedule.
 - Starts, stops and restarts them.
 - Adds a script or program as a new service.
 - Shows recent log output, and opens logs and plists in Finder.
@@ -34,6 +34,8 @@ Click "+", drop a file on the window, or use Open With on a script in Finder. Wo
 `~/Library/LaunchAgents/local.<name>.plist` and starts it.
 
 - The service runs the original file, so keep it where it is. Edits apply at the next restart.
+- macOS usually blocks background services from reading files on the Desktop, in Documents, Downloads
+  or iCloud Drive, and on external drives. The app warns you when you pick a file there.
 - **Keep running** starts it again after a crash, but not when it finishes normally.
 - There is no Terminal window, so scripts that ask for input will not work.
 - It runs in the file's own folder, with the `PATH` your shell had when you added it.

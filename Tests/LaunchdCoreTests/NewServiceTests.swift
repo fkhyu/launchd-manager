@@ -25,6 +25,17 @@ import Testing
         #expect(NewService(file: URL(fileURLWithPath: "/x"), name: " … ").slug.isEmpty)
     }
 
+    @Test func knowsWhichPlacesMacOSProtects() {
+        func place(_ path: String) -> String? {
+            NewService(file: URL(fileURLWithPath: path)).protectedPlace(home: URL(fileURLWithPath: "/Users/me"))
+        }
+        #expect(place("/Users/me/Desktop/app/Start.command") == "on the Desktop")
+        #expect(place("/Users/me/Downloads/x.sh") == "in Downloads")
+        #expect(place("/Volumes/USB/x.sh") == "on an external or network drive")
+        #expect(place("/Users/me/Desktop tools/x.sh") == nil)
+        #expect(place("/Users/me/bin/x.sh") == nil)
+    }
+
     @Test func picksHowToRunAFile() throws {
         try withFolder { folder in
             func command(_ name: String, _ content: String, executable: Bool = false) throws -> [String] {

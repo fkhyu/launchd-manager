@@ -7,6 +7,7 @@ struct Agent: Identifiable, Sendable {
     let status: AgentStatus
     let info: ServiceInfo?
     let executable: String?
+    let ports: [Int]
 
     var id: URL { plist.id }
     var isLoaded: Bool { info != nil }
@@ -16,6 +17,7 @@ struct Agent: Identifiable, Sendable {
         let lookup = plist.label.map(launchctl.lookup) ?? .notLoaded
         if case .loaded(let info) = lookup { self.info = info } else { info = nil }
         executable = info?.pid.flatMap(Launchctl.executablePath)
+        ports = info?.pid.map(ListeningPorts.of) ?? []
         status = .evaluate(plist, lookup, executable: executable)
     }
 }
