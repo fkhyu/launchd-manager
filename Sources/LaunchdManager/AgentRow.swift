@@ -36,16 +36,10 @@ struct AgentRow: View {
                     .font(.system(size: plist.isOwn ? 13 : 12, weight: plist.isOwn ? .medium : .regular))
                     .lineLimit(1)
                     .truncationMode(.middle)
-                if let portText {
-                    Text(portText)
-                        .font(.system(size: 11).monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .fixedSize()
-                }
                 Spacer(minLength: 8)
                 if !showsQuickActions {
-                    Text(stateText)
-                        .font(.system(size: 11))
+                    Text(trailingText)
+                        .font(.system(size: 11).monospacedDigit())
                         .foregroundStyle(agent.status.isFailed && !isBusy ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
                         .fixedSize()
                 }
@@ -64,11 +58,12 @@ struct AgentRow: View {
         }
     }
 
-    /// ":3000", or ":3000 :3001 +2" when there are many. The tooltip lists them all.
-    private var portText: String? {
-        guard !isBusy, !agent.ports.isEmpty else { return nil }
+    /// The green dot already says that a service is running, so its ports take the place of the word:
+    /// "3000", or "3000, 3001 +2" when there are many. The tooltip lists them all.
+    private var trailingText: String {
+        guard !isBusy, agent.status == .running else { return stateText }
         let rest = agent.ports.count - 2
-        return agent.ports.prefix(2).map { ":\($0)" }.joined(separator: " ") + (rest > 0 ? " +\(rest)" : "")
+        return agent.ports.prefix(2).map(String.init).joined(separator: ", ") + (rest > 0 ? " +\(rest)" : "")
     }
 
     private var actions: [ActionItem] {
