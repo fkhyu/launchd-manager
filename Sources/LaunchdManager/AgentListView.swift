@@ -3,8 +3,8 @@ import SwiftUI
 
 struct AgentListView: View {
     @Bindable var store: AgentStore
-    /// The standalone window shows the summary in its title bar instead.
-    var isWindow = false
+    /// Set in the standalone window, which has no close button of its own.
+    var closeWindow: (() -> Void)?
     @State private var expanded: URL?
     @State private var showsOthers = false
     @State private var isDropTarget = false
@@ -12,25 +12,26 @@ struct AgentListView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     static let width: CGFloat = 300
+    private static let headerHeight: CGFloat = 34
 
     var body: some View {
-        VStack(spacing: 0) {
-            if !isWindow {
-                Text(store.summary)
-                    .font(.system(size: 13, weight: .semibold))
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 12)
-                    .padding(.bottom, 6)
-            }
-            ScrollView {
-                list.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            // As tall as the content, until it would get unwieldy.
-            .frame(height: min(contentHeight, 520))
+        ScrollView {
+            list
+                .padding(.top, Self.headerHeight + 6)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
+        .scrollBounceBehavior(.basedOnSize)
+        // As tall as the content, until it would get unwieldy.
+        .frame(height: min(contentHeight, 520))
+        // Rows fade out under the header, so that none shows above it.
+        .mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .init(x: 0.5, y: 0.4), endPoint: .bottom)
+                    .frame(height: Self.headerHeight + 6)
+                Color.black
+            }
+        }
+        .overlay(alignment: .top) { header.padding(6) }
         .frame(width: Self.width)
         .dropDestination(for: URL.self) { urls, _ in
             guard let file = urls.first, file.isFileURL else { return false }
@@ -53,11 +54,28 @@ struct AgentListView: View {
         }
     }
 
+    /// Floats above the list, which scrolls under it.
+    private var header: some View {
+        HStack(spacing: 2) {
+            Text("Services").font(.system(size: 13, weight: .semibold))
+            Spacer()
+            IconButton(title: "Add Service", symbol: "plus", help: "Add a script or program as a service") {
+                AddServiceWindow.chooseFile(store: store)
+            }
+            moreMenu.frame(width: 24, height: 24)
+        }
+        .padding(.leading, 12)
+        .padding(.trailing, 6)
+        .frame(height: Self.headerHeight)
+        .floatingBar()
+    }
+
     private var moreMenu: some View {
         Menu {
             Button("Open LaunchAgents Folder") { store.openFolder() }
             Toggle("Open at Login", isOn: Binding(get: { LoginItem.isOn }, set: { LoginItem.set($0) }))
             Divider()
+            if let closeWindow { Button("Close Window", action: closeWindow) }
             Button("Quit Launchd Manager") { NSApp.terminate(nil) }
         } label: {
             Image(systemName: "ellipsis").font(.system(size: 12, weight: .semibold))
@@ -66,7 +84,6 @@ struct AgentListView: View {
         .buttonStyle(PressStyle())
         .menuIndicator(.hidden)
         .fixedSize()
-        .foregroundStyle(.secondary)
         .accessibilityLabel("More")
     }
 
@@ -80,18 +97,7 @@ struct AgentListView: View {
             }
             ForEach(store.own) { row($0) }
 
-            HStack {
-                if !store.thirdParty.isEmpty { others }
-                Spacer()
-                IconButton(title: "Add Service", symbol: "plus", help: "Add a script or program as a service") {
-                    AddServiceWindow.chooseFile(store: store)
-                }
-                .foregroundStyle(.secondary)
-                moreMenu.padding(.trailing, 10)
-            }
-            .frame(height: 28)
-            .padding(.top, 4)
-
+            if !store.thirdParty.isEmpty { others.padding(.top, 4) }
             if showsOthers {
                 ForEach(store.thirdParty) { row($0) }
                 Toggle("Allow changes", isOn: $store.allowThirdParty)
@@ -104,8 +110,7 @@ struct AgentListView: View {
                     .help("These belong to other apps, so they are read-only unless you turn this on. Resets when you quit.")
             }
         }
-        .padding(.horizontal, 6)
-        .padding(.bottom, 8)
+        .padding(6)
     }
 
     private var others: some View {

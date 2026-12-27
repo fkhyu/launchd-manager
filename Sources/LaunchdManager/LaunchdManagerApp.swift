@@ -1,12 +1,36 @@
 import SwiftUI
 
+/// Starts AppKit directly. A SwiftUI App needs a scene, and any scene can open a window of its own.
 @main
-struct LaunchdManagerApp: App {
-    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+enum LaunchdManagerApp {
+    @MainActor static func main() {
+        let delegate = AppDelegate()
+        NSApplication.shared.delegate = delegate
+        NSApplication.shared.mainMenu = makeMenu()
+        // The delegate is a weak reference, so keep it alive while the app runs.
+        withExtendedLifetime(delegate) { NSApplication.shared.run() }
+    }
 
-    // AppDelegate shows the windows itself, so that none opens at login.
-    var body: some Scene {
-        Settings { EmptyView() }
+    /// Never visible, because the app has no Dock icon, but it provides the usual keyboard shortcuts.
+    @MainActor private static func makeMenu() -> NSMenu {
+        func submenu(_ title: String, _ items: [(String, Selector, String)]) -> NSMenuItem {
+            let menu = NSMenu(title: title)
+            for (title, action, key) in items { menu.addItem(withTitle: title, action: action, keyEquivalent: key) }
+            let item = NSMenuItem()
+            item.submenu = menu
+            return item
+        }
+        let menu = NSMenu()
+        menu.items = [
+            submenu("Launchd Manager", [("Quit", #selector(NSApplication.terminate), "q")]),
+            submenu("File", [("Close", #selector(NSWindow.performClose), "w")]),
+            submenu("Edit", [
+                ("Undo", Selector(("undo:")), "z"), ("Redo", Selector(("redo:")), "Z"),
+                ("Cut", #selector(NSText.cut), "x"), ("Copy", #selector(NSText.copy(_:)), "c"),
+                ("Paste", #selector(NSText.paste), "v"), ("Select All", #selector(NSText.selectAll), "a"),
+            ]),
+        ]
+        return menu
     }
 }
 
@@ -43,12 +67,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func makeWindow() -> NSWindow {
-        let hosting = NSHostingController(rootView: MainView(store: store))
+        let hosting = NSHostingController(rootView: MainView(store: store) { [weak self] in self?.window?.close() })
         // The window follows the height of the list.
         hosting.sizingOptions = .preferredContentSize
-        hosting.sceneBridgingOptions = .title
-        let window = NSWindow(contentViewController: hosting)
-        window.styleMask = [.titled, .closable, .miniaturizable]
+        hosting.safeAreaRegions = []
+        let window = HeaderlessWindow(contentViewController: hosting)
+        window.hideHeader()
+        // Not visible, but names the window for VoiceOver and Mission Control.
+        window.title = "Launchd Manager"
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.center()
@@ -62,12 +88,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 }
 
+/// Shows only its content. Still a titled window, so macOS draws its normal corners and shadow.
+private final class HeaderlessWindow: NSWindow {
+    func hideHeader() {
+        styleMask = [.titled, .closable, .fullSizeContentView]
+        titleVisibility = .hidden
+        titlebarAppearsTransparent = true
+        isMovableByWindowBackground = true
+        for button in [ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            standardWindowButton(button)?.isHidden = true
+        }
+    }
+
+    /// Command-W. The standard version refuses when the close button is hidden.
+    override func performClose(_ sender: Any?) { close() }
+
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == escapeKey { close() } else { super.keyDown(with: event) }
+    }
+}
+
 private struct MainView: View {
     let store: AgentStore
+    let close: () -> Void
 
     var body: some View {
-        AgentListView(store: store, isWindow: true)
-            .navigationTitle(store.summary)
-            .quietWindow()
+        AgentListView(store: store, closeWindow: close).quietWindow()
     }
 }

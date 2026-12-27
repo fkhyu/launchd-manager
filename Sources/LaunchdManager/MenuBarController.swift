@@ -100,8 +100,12 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     func windowDidResignKey(_ notification: Notification) { close() }
 }
 
+let escapeKey: UInt16 = 53
+
 private final class MenuPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     /// Escape closes the panel by giving up key status.
-    override func cancelOperation(_ sender: Any?) { resignKey() }
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == escapeKey { resignKey() } else { super.keyDown(with: event) }
+    }
 }

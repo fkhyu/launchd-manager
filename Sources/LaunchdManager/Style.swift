@@ -62,15 +62,32 @@ struct StatusDot: View {
         ZStack {
             if isBusy {
                 ProgressView().controlSize(.mini)
-            } else if status.isFilled {
-                Circle().fill(status.color).frame(width: 8, height: 8)
-                    .background(Circle().fill(status.color.opacity(0.22)).frame(width: 14, height: 14))
             } else {
-                Circle().strokeBorder(status.color, lineWidth: 1.5).frame(width: 8, height: 8)
+                // The same halo for every state keeps all dots the same size.
+                Circle().fill(status.color.opacity(0.22)).frame(width: 14, height: 14)
+                if status.isFilled {
+                    Circle().fill(status.color).frame(width: 8, height: 8)
+                } else {
+                    Circle().strokeBorder(status.color, lineWidth: 1.5).frame(width: 8, height: 8)
+                }
             }
         }
         .frame(width: 16, height: 16)
         .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// A translucent bar that content scrolls under: Liquid Glass where macOS has it.
+    @ViewBuilder func floatingBar() -> some View {
+        let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
+        if #available(macOS 26, *) {
+            glassEffect(.regular, in: shape)
+        } else {
+            background(.regularMaterial, in: shape)
+                .overlay(shape.strokeBorder(.primary.opacity(0.08)))
+                .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
+        }
     }
 }
 

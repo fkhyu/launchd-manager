@@ -42,16 +42,6 @@ final class AgentStore {
     var thirdParty: [Agent] { agents.filter { !$0.plist.isOwn } }
     var hasFailure: Bool { own.contains { $0.status.isFailed && !busy.contains($0.id) } }
 
-    /// One line that answers "is everything all right?".
-    var summary: String {
-        let failed = own.filter { $0.status.isFailed && !busy.contains($0.id) }
-        if failed.count == 1 { return "\(failed[0].plist.shortName) has failed" }
-        if failed.count > 1 { return "\(failed.count) services have failed" }
-        let loaded = own.filter(\.isLoaded).count
-        if own.isEmpty { return "Services" }
-        return loaded == own.count ? "All services on" : "\(loaded) of \(own.count) services on"
-    }
-
     init() {
         // Slow background check for the menu bar icon. Open windows refresh more often themselves.
         Task { [weak self] in

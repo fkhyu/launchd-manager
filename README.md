@@ -23,13 +23,16 @@ open "build/Launchd Manager.app"
 Point at a service for quick actions, or click it for details, labelled buttons and its log.
 Other apps' agents are folded away under "Other apps".
 
+Close the window with Escape, Command-W or "Close Window" in the "…" menu, and drag its background
+to move it.
+
 The app has no Dock icon. If its menu bar icon is hidden, open the app again to show the window.
 To start it with your Mac, turn on "Open at Login" in the "…" menu. Only the menu bar icon appears then.
 The app is signed only for this Mac.
 
 ## Adding a service
 
-Click "+", drop a file on the window, or use Open With on a script in Finder. Works with `.command`,
+Click "+" in the header, drop a file on the window, or use Open With on a script in Finder. Works with `.command`,
 `.sh`, `.py` and other scripts, and with command-line programs. The app writes
 `~/Library/LaunchAgents/local.<name>.plist` and starts it.
 
