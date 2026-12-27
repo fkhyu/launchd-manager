@@ -1,7 +1,7 @@
 import LaunchdCore
 import SwiftUI
 
-struct LogRequest: Codable, Hashable {
+struct LogRequest: Hashable {
     let name: String
     let paths: [String]
 }
@@ -18,37 +18,34 @@ struct LogView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                Text(message ?? text)
-                    .font(.system(.caption, design: .monospaced))
-                    .foregroundStyle(message == nil ? .primary : .secondary)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(10)
-            }
-            .defaultScrollAnchor(.bottom)
-            Divider()
-            HStack {
-                if request.paths.count > 1 {
-                    Picker("File", selection: $path) {
-                        ForEach(request.paths, id: \.self) { Text(($0 as NSString).lastPathComponent).tag($0) }
-                    }
-                    .fixedSize()
-                } else {
-                    Text(path).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                }
-                Spacer()
-                Button("Open Log") { NSWorkspace.shared.open(URL(fileURLWithPath: path)) }
-                Button("Show in Finder") {
-                    NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
-                }
-            }
-            .controlSize(.small)
-            .padding(10)
+        ScrollView {
+            Text(message ?? text)
+                .font(.system(size: 11, design: .monospaced))
+                .lineSpacing(2)
+                .foregroundStyle(message == nil ? .primary : .secondary)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
         }
-        .navigationTitle("\(request.name) log")
-        .frame(minWidth: 480, minHeight: 240)
+        .defaultScrollAnchor(.bottom)
+        .navigationTitle(request.name)
+        .toolbar {
+            if request.paths.count > 1 {
+                Picker("File", selection: $path) {
+                    ForEach(request.paths, id: \.self) { Text(($0 as NSString).lastPathComponent).tag($0) }
+                }
+            }
+            Button("Open Log", systemImage: "arrow.up.forward.app") {
+                NSWorkspace.shared.open(URL(fileURLWithPath: path))
+            }
+            .help("Open \(path)")
+            Button("Show in Finder", systemImage: "folder") {
+                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+            }
+            .help("Show in Finder")
+        }
+        .frame(minWidth: 400, minHeight: 200)
         .task(id: path) {
             while !Task.isCancelled {
                 await load()

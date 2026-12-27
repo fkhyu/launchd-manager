@@ -17,6 +17,8 @@ public struct AgentPlist: Identifiable, Hashable, Sendable {
 
     public var id: URL { url }
     public var displayName: String { label ?? url.deletingPathExtension().lastPathComponent }
+    /// The name without the `local.` prefix, which says nothing in a list of the user's own agents.
+    public var shortName: String { isOwn ? String(displayName.dropFirst("local.".count)) : displayName }
     /// The user's own agents are recognised by their `local.` prefix.
     public var isOwn: Bool { displayName.hasPrefix("local.") }
 

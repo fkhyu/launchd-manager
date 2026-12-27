@@ -19,6 +19,9 @@ Swift and SwiftUI, no third-party dependencies. Needs macOS 14 and Xcode (Swift 
 open "build/Launchd Manager.app"
 ```
 
+Point at a service for quick actions, or click it for details, labelled buttons and its log.
+Other apps' agents are folded away under "Other apps".
+
 The app has no Dock icon. If its menu bar icon is hidden, open the app again to show the window.
 The app is signed only for this Mac.
 
@@ -59,6 +62,10 @@ LAUNCHD_INTEGRATION=1 swift test
 - The app only uses your own `gui/<uid>` domain: no sudo, no system daemons.
 - `launchctl print` is not a stable format. If a macOS update changes it, the app shows "Unknown"
   when it cannot find a state. The parser is in `Sources/LaunchdCore/ServiceInfo.swift`.
+
+## App icon
+
+`scripts/AppIcon.icns` is drawn by code. After changing it, run `swift scripts/make-icon.swift`.
 
 ## Possible next steps
 

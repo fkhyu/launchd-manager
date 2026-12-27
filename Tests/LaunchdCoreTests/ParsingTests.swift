@@ -40,12 +40,13 @@ private func printOutput(_ fields: String, arguments: String = "\t\t/bin/zsh") -
         #expect(agent.keepAlive && agent.runAtLoad && agent.isOwn && !agent.isPeriodic)
         #expect(agent.logPaths == ["/tmp/a.log"])
         #expect(agent.schedule == "kept alive, at login")
+        #expect(agent.shortName == "test")
     }
 
     @Test func programReplacesTheFirstArgument() throws {
         let agent = try plist(["Label": "com.x", "Program": "/opt/steamclean", "ProgramArguments": ["name", "Public"]])
         #expect(agent.command == ["/opt/steamclean", "Public"])
-        #expect(!agent.isOwn)
+        #expect(!agent.isOwn && agent.shortName == "com.x")
     }
 
     @Test func keepAliveFalseIsOff() throws {
