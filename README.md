@@ -23,6 +23,7 @@ Point at a service for quick actions, or click it for details, labelled buttons 
 Other apps' agents are folded away under "Other apps".
 
 The app has no Dock icon. If its menu bar icon is hidden, open the app again to show the window.
+To start it with your Mac, turn on "Open at Login" in the "…" menu. Only the menu bar icon appears then.
 The app is signed only for this Mac.
 
 ## Tests

@@ -42,6 +42,7 @@ struct AgentListView: View {
     private var moreMenu: some View {
         Menu {
             Button("Open LaunchAgents Folder") { store.openFolder() }
+            Toggle("Open at Login", isOn: Binding(get: { LoginItem.isOn }, set: { LoginItem.set($0) }))
             Divider()
             Button("Quit Launchd Manager") { NSApp.terminate(nil) }
         } label: {
